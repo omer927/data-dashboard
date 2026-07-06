@@ -1,73 +1,83 @@
-import { useState } from 'react'
-import RecipeInfo from './Components/RecipeInfo'
-import './App.css'
+import { useState, useEffect } from 'react';
+import RecipeInfo from './Components/RecipeInfo';
+import SideBar from './Components/SideBar';
+import './App.css';
+
+const API_KEY = import.meta.env.VITE_APP_API_KEY;
 
 function App() {
-  const [list, setList] = useState(null)
-  const [filteredResult, setFilteredResults] = useState([])
-  const [searchInput, setSearchInput] = useState("")
+  const [list, setList] = useState([]); 
+  const [filteredResults, setFilteredResults] = useState([]);
 
   useEffect(() => {
-    const fetchAllRecipeDat = async () => {
-      const response = await fetch (
-        "",
-        {
-          header : {
-            "": API_KEY,
-          },
-        }
-      )
-      const data = await response.json()
-      setList(data)
-    }
-    fetchAllRecipeData().catch(console.error)
-  }, [])
+    const fetchAllRecipeData = async () => {
+      const response = await fetch(
+        `https://api.spoonacular.com/recipes/complexSearch?apiKey=${API_KEY}&addRecipeInformation=true&fillIngredients=true&number=12`
+      );
+      const data = await response.json();
+      if (data.results) {
+        setList(data.results);
+        setFilteredResults(data.results);
+      }
+    };
+    fetchAllRecipeData().catch(console.error);
+  }, []);
 
-  const searchItems = searchValue => {
-    setSearchInput(searchValue)
-    if(searchValue !== ""){
-      const filteredData = list.filter(recipe =>
-        recipe.name.toLowerCase().includes(searchValue.toLowerCase()) || 
-        // there was supposed to be something here
-      )
-      setFilteredResults(filteredData)
+  const searchItems = (searchValue) => {
+    if (searchValue !== "") {
+      const filteredData = list.filter((recipe) =>
+        recipe.title.toLowerCase().includes(searchValue.toLowerCase())
+      );
+      setFilteredResults(filteredData);
     } else {
-      setFilteredResults(list)
+      setFilteredResults(list);
     }
-  }
+  };
+
+  const filterByPrice = (maxPrice) => {
+    if (maxPrice === "all") {
+      setFilteredResults(list);
+    } else {
+      const filtered = list.filter((recipe) => recipe.pricePerServing <= maxPrice);
+      setFilteredResults(filtered);
+    }
+  };
+
+  // Safe calculations: These now work because list is [] initially
+  const totalRecipes = list.length;
+  const avgPrice = list.length > 0 ? (list.reduce((acc, curr) => acc + curr.pricePerServing, 0) / list.length).toFixed(2) : 0;
+  const mostExpensive = list.length > 0 ? Math.max(...list.map(r => r.pricePerServing)).toFixed(2) : 0;
 
   return (
-    <div className ="whole-page">
-      <h1>Title</h1>
+    <div className="whole-page">
+      <h1>Student Budget Gourmet</h1>
+      
+      <div className="stats-container">
+        <p>Total Recipes: {totalRecipes}</p>
+        <p>Avg Price: ${avgPrice}</p>
+        <p>Max Price: ${mostExpensive}</p>
+      </div>
+
       <input 
         type="text"
-        placeholder="Search..."
-        onChange={(inputString) => searchItems(inputString.target.value)}
+        placeholder="Search recipes..."
+        onChange={(e) => searchItems(e.target.value)}
       />
+
       <ul>
-        {searchInput.length > 0
-          ? setFilteredResults.map(recipe =>(
-            <RecipeInfo 
-            key={recipe.id}
-            id={recipe.id}
-            image={recipe.image}
-            name={recipe.name}
-            price={recipe.current_price}
-          />
-          ))
-          : list?.map(recipe =>(
-          {/*  <li key={recipe.id}>{recipe.name}</li> */}
+        {filteredResults.map((recipe) => (
           <RecipeInfo 
             key={recipe.id}
-            id={recipe.id}
             image={recipe.image}
-            name={recipe.name}
-            price={recipe.current_price}
+            title={recipe.title}
+            price={recipe.pricePerServing}
           />
         ))}
       </ul>
+      
+      <SideBar filterByPrice={filterByPrice} />
     </div>
-  )
+  );
 }
 
-export default App
+export default App;

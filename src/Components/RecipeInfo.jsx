@@ -1,25 +1,10 @@
-
-
-const RecipeInfo = ({ id, image, price, reuedIng}) => {
-
+const RecipeInfo = ({ image, title, price }) => {
     return (
-        <div>
-            { 
-            price ? (
-                <li className="main-list" key={id}>
-                    <img 
-                        className="icons"
-                        src = {image}
-                    alt = {/* Add something */}
-                    />
-                    {name}
-                    {price != null ? `$${price} USD` : null}
-                </li>
-            ) : null 
-            }
-        </div>
-    )
-
-}
-
-export default RecipeInfo
+        <li className="main-list">
+            <img className="icons" src={image} alt={title} width="100px" />
+            <h3>{title}</h3>
+            <p>Cost per serving: {price ? `$${(price / 100).toFixed(2)}` : 'N/A'}</p>
+        </li>
+    );
+};
+export default RecipeInfo;
